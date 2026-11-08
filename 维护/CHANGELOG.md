@@ -1,6 +1,6 @@
 ---
 title: CHANGELOG · 书的版本历史
-updated: 2026-10-18
+updated: 2026-11-08
 tags: [meta, changelog]
 ---
 
@@ -14,10 +14,21 @@ tags: [meta, changelog]
 
 ## 未发布（Unreleased）
 
+### 已完成修订
+
+- 深入 08 新增"层 3 内部：四个组件"（Transcripts / Memory Notes / Memory Representations / Injected Context）与 dreaming 离线整合，补 Pokémon 存什么对照、结构化知识三档实验与注入层预算。
+- 第 7 章新增异步委派一节：五动作、interrupt / enqueue 两种转向语义、审批窗口拉长、重放已完成的副作用与四条必要条件；第 6 章补审批有效期。
+- 深入 10 新增 Pattern 17 · Async Delegation Replay；架构 01 的编排契约补在途任务生命周期；术语表补三条。
+- 复习卡 139 → 145，Anki CSV 141 → 146 行，成对同步。
+- 深入 03 §4.1 更新五个 CLI 的 release 与 stars；§4.3 补 `deepagents==0.7.34` 日期化注记。
+- 本轮记录见[2026-11-08 月度维护记录](2026-11-08-月度维护记录.md)。
+
 ### 待核验
 
-- 当前 Arena、MTEB 与 SWE-bench 排名仍有取数缺口，Moonshot 当前价格未取得正文；历史快照保留日期，不声称排名或价格未变。
+- Arena（验证页）、OpenRouter（仅导航壳）、SWE-bench Verified（无榜单行）本轮均未取得，历史快照保留日期，不声称排名未变。
+- 当前 MTEB 排行仍有取数缺口，Moonshot 当前价格未取得正文。
 - Meta API、IDE / Eval / 框架旧表及部分自管 Embedding 候选仍需专项复核；未完成真实模型、GPU、长期学习效果或生产实验。
+- 四组件拆分的运维成本、deepagents 与 dsh-superagent-prototype 的实际行为，均未做生产或本地实验。
 
 ---
 
