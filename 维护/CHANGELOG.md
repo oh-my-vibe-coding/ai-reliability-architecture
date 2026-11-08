@@ -21,12 +21,13 @@ tags: [meta, changelog]
 - 深入 10 新增 Pattern 17 · Async Delegation Replay；架构 01 的编排契约补在途任务生命周期；术语表补三条。
 - 复习卡 139 → 145，Anki CSV 141 → 146 行，成对同步。
 - 深入 03 §4.1 更新五个 CLI 的 release 与 stars；§4.3 补 `deepagents==0.7.34` 日期化注记。
+- 深入 03 §1.5 OpenRouter 周榜换新（数据截至 2026-11-07）；§3.11 SWE-bench Verified 重新取得完整榜单，逐行核对与 08-23 一致。
 - 本轮记录见[2026-11-08 月度维护记录](2026-11-08-月度维护记录.md)。
 
 ### 待核验
 
-- Arena（验证页）、OpenRouter（仅导航壳）、SWE-bench Verified（无榜单行）本轮均未取得，历史快照保留日期，不声称排名未变。
-- 当前 MTEB 排行仍有取数缺口，Moonshot 当前价格未取得正文。
+- Arena（总览 / Text / Agent 均返回安全验证）本轮未取得，历史快照保留日期，不声称排名未变。
+- 当前 MTEB 排行仍有取数缺口，Moonshot 当前价格未取得正文；深入 03 §3 的模型规格与计费未随本轮刷新。
 - Meta API、IDE / Eval / 框架旧表及部分自管 Embedding 候选仍需专项复核；未完成真实模型、GPU、长期学习效果或生产实验。
 - 四组件拆分的运维成本、deepagents 与 dsh-superagent-prototype 的实际行为，均未做生产或本地实验。
 
