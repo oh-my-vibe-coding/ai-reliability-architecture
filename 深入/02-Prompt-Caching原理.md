@@ -1,6 +1,6 @@
 ---
 title: 深入 02 · Prompt Caching 原理：缓存是如何创建和命中的
-updated: 2026-10-18
+updated: 2026-12-04
 tags: [deep-dive]
 ---
 
@@ -224,28 +224,30 @@ Tokenizer 的这些坑有专门一章：[科学 04 · Tokenization 的坑](../�
 
 2026-10-16 核验：[官方 Prompt caching 指南](https://developers.openai.com/api/docs/guides/prompt-caching)。**GPT-5.6+** 的最低可缓存前缀为 1024 token，默认隐式匹配，也可通过 `prompt_cache_options.mode: "explicit"` 与 content block 上的 `prompt_cache_breakpoint` 选择断点（最多四次写入）；显式模式不设断点就不读写缓存。旧模型的门槛与请求设置有关，不能一概保证 1024。
 
-**成本模型**：GPT-5.6+ 写入 **1.25×**；读取按型号，当前 GPT-6.1 Sol 为 0.05×、Astra / Luna 为 0.1×，数值见[深入 03 §3.2](03-模型与工具场景化最佳实践.md)。写入价是这一类 token 的替代单价，不再加一次普通输入价。Responses 的 `usage.input_tokens_details` 同时提供 `cached_tokens` 与 `cache_write_tokens`；这两者都属于总 `input_tokens` 的子集。
+**成本模型**（2026-12-04 核验）：支持 `prompt_cache_options` 的模型，30m 写入 **1.25×**，Responses API 的 12h 写入 **2.5×**；读取按型号，数值见[深入 03 §3.2](03-模型与工具场景化最佳实践.md)。写入价是这一类 token 的替代单价，不再加一次普通输入价。Responses 的 `usage.input_tokens_details` 同时提供 `cached_tokens` 与 `cache_write_tokens`；这两者都属于总 `input_tokens` 的子集。
 
-`prompt_cache_key` 用于前缀亲和路由，不替代前缀精确匹配。GPT-5.6+ 用 `prompt_cache_options.ttl` 指定保留策略（当前仅支持 `"30m"`，也是默认值；从最近写入或复用起至少 30 分钟）；旧 `prompt_cache_retention` 的可用型号与语义分别查文档。保留时间、路由亲和与命中都不是业务成功承诺，不把旧版 24h / 零溢价结论搬到所有模型。
+`prompt_cache_key` 用于前缀亲和路由，不替代前缀精确匹配。按[当前缓存指南](https://developers.openai.com/api/docs/guides/prompt-caching)，Responses 的 `prompt_cache_options.ttl` 可取 `"30m"`（默认）或 `"12h"`，显式断点可单独覆盖。30m 覆盖升级到 12h 时，对升级部分重新计 12h 写入、不抵扣旧写费；有效 12h 覆盖内仍按读取计费。30m 读取只保证从本次起至少 30 分钟，不重启 12h 时钟。12h 是最低保留要求，**不是删除期限**；旧 `prompt_cache_retention` 分别查型号，不能互换。
 
 ### 4.3 Google Gemini：隐式默认开 + 显式当资源
 
-Gemini 按具体型号与 API 支持两种路径。2026-10-16 核验：Argon 只支持隐式缓存；下述显式资源路径仅适用于支持它的型号，存储价格也应单独查官方价表：
+Gemini 按具体型号与 API 支持两种路径。2026-12-04 核验：[Gemini 4 与 Interactions API 只支持隐式缓存](https://aistudio.google.com/docs/caching)；下述显式资源路径适用于支持它的 Gemini 3 / 2.5 `generateContent`，存储价格也应单独查官方价表：
 
-- **隐式缓存（implicit）**：自动按前缀匹配，读价依型号（当前 Argon 与 Flash 不同，见深入 03）、不收存储费，但官方明说 **"no cost saving guarantee"**（尽力而为，不保证）
+- **隐式缓存（implicit）**：自动按前缀匹配，读价依型号（当前 Gemini 4 与旧 Flash 不同，见深入 03）、不收存储费，但官方明说 **"no cost saving guarantee"**（尽力而为，不保证）
 - **显式缓存（explicit）**：把要缓存的内容先创建成 cached content 资源、拿到 ID，后续请求引用这个 ID。创建按标准输入价（无写入溢价）+ 按"缓存大小 × 存储时长"付**租金**（按型号、促销期核验存储价），命中按 0.1× 计费。默认 TTL 1 小时，可任意加长；到点即删、不随命中自动续期，要延长得主动 update。官方对它的措辞是 **"cost saving guarantee"**——这是该资源路径的计费约定，不代表下游任务成功或缓存访问 SLA
+
+**存储边界**：Gemini 4 的隐式缓存可在 RAM 之外使用加密 SSD durable storage；`store=False` 只关闭服务端会话存储，仍可能使用 durable cache。获批 ZDR 例外使用 RAM-only；不能由一个 `store` 开关推断全链路无持久存储。
 
 **适合显式缓存的场景**："创建一次、查询很多次"（比如把一本大书做成 cache，让用户对它问一整周）。注意一个演进信号：Google 2026 年主推的新 Interactions API **只支持隐式缓存**，显式缓存留在被标记为 legacy 的旧 API 上——把架构押在显式缓存上的团队要盯紧这条线。
 
 另外一条路线值得知道：国产厂商普遍走"全自动 + 两档价"——DeepSeek 直接把 cache-hit / cache-miss 做成两个单价，Flash 的读价与未命中价之比随版本变动（当前快照见[深入 03](03-模型与工具场景化最佳实践.md)）。
 
-### 4.4 对照表（2026-10-16 核验 🕒）
+### 4.4 对照表（2026-12-04 核验 🕒）
 
 | 维度 | Anthropic | OpenAI GPT-5.6+ | Google Gemini |
 |---|---|---|---|
-| 触发 | 显式 / 自动 `cache_control` | 隐式 / 显式断点 | 按型号；Argon 仅隐式 |
+| 触发 | 显式 / 自动 `cache_control` | 隐式 / 显式断点 | 按型号；Gemini 4 仅隐式 |
 | 最小前缀 | 按具体型号查文档 | 1024 token | 按具体型号查文档 |
-| 写入 / 读取 | 型号、TTL 决定 | 写入 1.25×；读按型号 | 型号、接口、存储决定 |
+| 写入 / 读取 | 型号、TTL 决定 | 30m 写 1.25× / 12h 写 2.5×；读按型号 | 型号、接口、存储决定 |
 | 保留 | 5min / 1h，命中续期 | 新模型 `prompt_cache_options.ttl` | 显式资源 TTL 与隐式策略分开 |
 | 隔离 | workspace / 云通道分别核验 | 组织 / 项目策略查官方 | 项目与访问策略查官方 |
 

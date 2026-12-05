@@ -1,6 +1,6 @@
 ---
 title: 深入 12 · Claude / GPT / Gemini 三大模型系列使用指南
-updated: 2026-10-17
+updated: 2026-12-04
 tags: [deep-dive, models, claude, gpt, gemini, vendor-guide, snapshot]
 ---
 
@@ -9,7 +9,7 @@ tags: [deep-dive, models, claude, gpt, gemini, vendor-guide, snapshot]
 > [← 返回目录](../README.md)
 
 > [!WARNING]
-> 本章按 **2026-10-17** 维护结果修订使用方法；具体型号、API 与历史数据分别保留核验范围。具体型号、价格、context 与来源以 [深入 03 · §3](03-模型与工具场景化最佳实践.md) 为唯一快照入口；本章保留选型方法，避免复制价格后跨章漂移。生产前仍需自己的 eval。
+> 本章按 **2026-12-04** 维护结果修订使用方法；具体型号、API 与历史数据分别保留核验范围。具体型号、价格、context 与来源以 [深入 03 · §3](03-模型与工具场景化最佳实践.md) 为唯一快照入口；本章保留选型方法，避免复制价格后跨章漂移。生产前仍需自己的 eval。
 >
 > 本章讲三件事：怎么理解三大系列、怎么选、怎么用才能少踩坑。
 
@@ -23,9 +23,9 @@ Claude、GPT、Gemini 都不是"一个模型"，而是**一组按能力、速度
 
 | 系列 | 常见分层语言 | 典型强项 | 常见使用姿势 |
 |---|---|---|---|
-| Claude | Opus / Sonnet / Haiku | 长文理解、代码代理、写作质量、谨慎推理 | 用 Sonnet 做主力，Opus 做难题，Haiku 做高频便宜任务 |
+| Claude | Fable / Opus / Sonnet / Haiku | 长文理解、代码代理、写作质量、谨慎推理 | 用 Sonnet 做主力，Opus 做难题，Haiku 做高频便宜任务 |
 | GPT | Astra / Sol / Luna；历史 mini / nano / Codex 命名 | 通用能力、工具生态、结构化输出、Agent 与产品 API | 用旗舰做复杂任务，用轻量档做路由和批处理，用 reasoning effort 控成本 |
-| Gemini | Argon / Flash / Flash-Lite / Live / Embedding | 长上下文、多模态、Google 生态 | Argon 评估复杂推理，Flash 评估线上链路 |
+| Gemini | Carbon / Neon / Hydrogen；旧 Flash / Flash-Lite；Live / Embedding | 长上下文、多模态、Google 生态 | 按推理深度、完成时间与成本选择候选，再做任务 eval |
 
 > [!IMPORTANT]
 > 选模型时不要先问"哪个模型最好"。先问：**任务是否需要推理、是否需要长上下文、是否需要多模态、是否能接受延迟、单次错误代价多大、月度成本上限是多少**。
@@ -44,7 +44,7 @@ Claude、GPT、Gemini 都不是"一个模型"，而是**一组按能力、速度
 当前各线型号见 [深入 03 · §3.1](03-模型与工具场景化最佳实践.md)。对长任务明确目标、约束、停止条件和验收标准；对工具强制 step budget、白名单与审计；固定前缀采用缓存并监控真实命中。
 
 > [!WARNING]
-> **默认参数属于型号契约**：官方 [effort 文档](https://platform.claude.com/docs/en/build-with-claude/effort)中，Opus 5.5 默认改为 `medium`，Sonnet 5.5 为 `high`；Opus 5.5 的 adaptive thinking 常开，禁用会报 400。不要把旧型号"默认 high"或"关 thinking 降成本"的配置直接复制。每次换型都要做 effort 分档 eval。
+> **默认参数属于型号契约**：官方 [effort 文档](https://platform.claude.com/docs/en/build-with-claude/effort)中，Opus 5.5 默认改为 `medium`，Sonnet 5.5 为 `high`；Opus 5.5 的 adaptive thinking 常开，禁用会报 400。不要把旧型号"默认 high"或"关 thinking 降成本"的配置直接复制。每次换型都要做 effort 分档 eval。Fable 系列还需核查模型特定的数据保留与准入条件，不能沿用旧模型的 Legacy ZDR 假设。
 
 ### GPT 系列：旗舰 / 轻量 / 推理 / Codex
 
@@ -57,7 +57,7 @@ GPT 系列的核心不是某一个模型名，而是 OpenAI 平台围绕模型�
 - **reasoning 模型 / reasoning effort**：需要"多想一会"的数学、规划、复杂代码、故障分析。
 - **Codex / coding 优化模型**：面向软件工程任务，适合代码库理解、修改、测试与代理式开发。
 
-当前 Astra / Sol / Luna 的定位与规格见 [深入 03 · §3.2](03-模型与工具场景化最佳实践.md)。GPT 的工程气质是：**API 产品能力完整、结构化输出成熟、工具生态强、适合做平台层集成**。如果你要做一个可规模化的 AI 能力平台，GPT 系列通常是必须评估的一条主线。
+当前 Astra / Sol / Luna 的定位、缓存期限、Flex 与后台窗口适用性见 [深入 03 · §3.2](03-模型与工具场景化最佳实践.md)。GPT 的工程气质是：**API 产品能力完整、结构化输出成熟、工具生态强、适合做平台层集成**。如果你要做一个可规模化的 AI 能力平台，GPT 系列通常是必须评估的一条主线。
 
 ### API 协议哲学：Messages、Responses 与 Chat Completions
 
@@ -80,15 +80,18 @@ GPT 系列的核心不是某一个模型名，而是 OpenAI 平台围绕模型�
 - 用轻量模型做 router / classifier / validator，旗舰模型只接真正难的请求。
 - Tool calling 的宿主代码必须负责权限、幂等、回滚和审计。
 
-### Gemini 系列：Argon / Flash / Flash-Lite / Live
+<a id="gemini-系列argon--flash--flash-lite--live"></a>
 
-- **Argon**：复杂推理、软件工程、多模态与多步 Agent 的旗舰候选。
+### Gemini 系列：Carbon / Neon / Hydrogen / Flash-Lite / Live
+
+- **Carbon / Neon / Hydrogen**：当前推理、较快复杂任务与日常高频任务的候选，具体定位见定义源。
+- **Argon**：已弃用，进入迁移路径；API 请求成功不能当作版本固定的证据。
 - **Flash**：速度与成本平衡的线上候选。
 - **Flash-Lite**：高频分类、抽取、routing，按实际价格选择具体档位。
 - **Live / Live Extended Thinking**：实时语音链路，单独预算音频和思考延迟。
 - **Embedding / Deep Research / Antigravity**：分别作为检索与托管 Agent 产品验收，不合并成一种推理 API。
 
-具体型号、上下文边界和促销期限见 [深入 03 · §3.3](03-模型与工具场景化最佳实践.md)。Argon 只支持隐式缓存，且输入输出共享总窗口；不能假设"1M 输入之外还能额外生成 1M 输出"。旧 Computer Use Preview 已关停，新型号上的 computer use 能力须按 [深入 07](07-Agent-Prompt-Injection红队实战.md) 重测 egress 与工具权限。
+具体型号、弃用路由、上下文边界和促销期限见 [深入 03 · §3.3](03-模型与工具场景化最佳实践.md)。Gemini 4 只支持隐式缓存，且输入输出共享总窗口；不能假设"1M 输入之外还能额外生成 1M 输出"。旧 Computer Use Preview 已关停，新型号上的 computer use 能力须按 [深入 07](07-Agent-Prompt-Injection红队实战.md) 重测 egress 与工具权限。
 
 Gemini 的工程气质是：**长上下文、多模态、Google 生态整合、Flash 档高性价比**。如果任务里有大量 PDF、视频、图片、表格、长文档，或者你已经在 Google Cloud / Vertex AI 体系里，Gemini 是必须评估的主线。
 
@@ -108,13 +111,13 @@ Gemini 的工程气质是：**长上下文、多模态、Google 生态整合、F
 
 | 场景 | Claude 默认起点 | GPT 默认起点 | Gemini 默认起点 | SRE 判断 |
 |---|---|---|---|---|
-| 代码库重构 / Agent 编码 | Sonnet / Opus | GPT flagship / Codex | Argon / Flash | 先测 repo 理解、测试修复率、工具误用率 |
-| 事故分析 / 根因推理 | Opus / Sonnet + thinking | reasoning effort 高档 | Argon + thinking | 看是否能引用证据，不看文风 |
+| 代码库重构 / Agent 编码 | Sonnet / Opus | GPT flagship / Codex | Carbon / Neon / Hydrogen | 先测 repo 理解、测试修复率、工具误用率 |
+| 事故分析 / 根因推理 | Opus / Sonnet + thinking | reasoning effort 高档 | Carbon / Neon + thinking | 看是否能引用证据，不看文风 |
 | 工单分类 / 字段抽取 | Haiku | Luna 等轻量档 | Flash-Lite（比价选档）/ Flash | 成本、延迟、schema 通过率优先 |
-| 长文档 RAG | Sonnet | 旗舰 / 轻量组合 | Argon / Flash | 长上下文必须测"引用支持率" |
-| 多模态文档 / 图片 / 视频 | Sonnet / Opus vision | GPT multimodal | Argon / Flash | Gemini 常是强候选，但仍按任务 eval |
+| 长文档 RAG | Sonnet | 旗舰 / 轻量组合 | Carbon / Neon / Hydrogen | 长上下文必须测"引用支持率" |
+| 多模态文档 / 图片 / 视频 | Sonnet / Opus vision | GPT multimodal | Carbon / Neon / Hydrogen | Gemini 常是强候选，但仍按任务 eval |
 | 平台 API 集成 | Sonnet + Messages API | Responses API | Gemini API / Vertex AI | 看团队既有云、审计、网络和合规约束 |
-| 高风险自动化 | Opus/Sonnet 只做建议 | reasoning + strict tools | Argon + tool boundary | 模型不是关键，权限边界才是关键 |
+| 高风险自动化 | Opus/Sonnet 只做建议 | reasoning + strict tools | Carbon / Neon + tool boundary | 模型不是关键，权限边界才是关键 |
 
 > [!TIP]
 > 模型路由是一种候选方案，不是成熟度门槛。先比较单路径基线、误分、备用质量与容量、数据条件和维护成本，再决定是否增加路由。
@@ -429,7 +432,7 @@ flowchart TB
 |---|---|
 | 日常工程助手 / 代码 Agent | Claude Sonnet 或 GPT coding 模型起步，关键任务加强模型复核 |
 | 平台级 AI 能力 | GPT / Claude / Gemini 都评估，重点看 API 能力、审计、fallback、成本 |
-| 长文档 / 多模态分析 | Gemini Argon / Flash 和 Claude Sonnet 都测，不要跳过引用 eval |
+| 长文档 / 多模态分析 | Gemini Carbon / Neon / Hydrogen 和 Claude Sonnet 都测，不要跳过引用 eval |
 | 高频分类 / 抽取 | 三家轻量档都测，谁便宜稳定用谁 |
 | 复杂事故推理 | 旗舰 / reasoning / thinking 档，强制证据引用和人工确认 |
 | 自动化生产操作 | 先别问模型，先问权限、回滚、blast radius |

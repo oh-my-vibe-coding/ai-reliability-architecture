@@ -1,6 +1,6 @@
 ---
 title: 附录 D · 厂商官方学习资源（📊 每季度校对）
-updated: 2026-10-16
+updated: 2026-12-04
 tags: [appendix, training, vendor-official, 📊]
 ---
 
@@ -20,16 +20,12 @@ tags: [appendix, training, vendor-official, 📊]
 
 ## 1. Anthropic（Claude 系列）
 
-### Anthropic Academy（结构化平台，含证书）
-- **URL**：https://anthropic.skilljar.com/
-- **入口**：https://www.anthropic.com/learn
-- **主要 Track**：
+### Claude Academy（原 Anthropic Skilljar）
 
-  - **Build with Claude** —— API 开发
-  - **Claude for Work** —— 团队 / 组织部署
-  - **Claude for Personal use** —— 个人使用
-- **典型课程**：AI Fluency、API Development、MCP、Claude Code 专项
-- **带完成证书**
+- **URL**：https://academy.claude.com/
+- 2026-12-04 旧 https://anthropic.skilljar.com/ 跳到官方迁移说明；使用 Claude 账户登录，也可不登录浏览。
+- 原 Skilljar 用户用相同邮箱，在 Your journey 或 Settings 导入进度。官方说明大部分课程与全部证书可迁移，未完成课程内的当前位置不迁移；近期活动可能延迟两天。
+- Partner Network 的培训单独进入 https://anthropic-partners.skilljar.com/ 。课程名、数量及证书条件以新平台为准，本轮未逐课复查。
 
 ### GitHub · anthropics/courses （代码教学）
 - **URL**：https://github.com/anthropics/courses
@@ -55,6 +51,7 @@ tags: [appendix, training, vendor-official, 📊]
 ### Claude 模型与 API 官方文档
 - **URL**：https://platform.claude.com/docs/
 - 必读：Models、Prompt engineering、Extended thinking、Tool use、Prompt caching
+- 2026-12-04 增查[模型特定数据保留](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)：Fable / Mythos 的准入与 Legacy ZDR / EFS ZDR 分别核查，不由旧课程推断。
 - 对应本书：[深入 12 · Claude / GPT / Gemini 三大模型系列使用指南](../深入/12-Claude-GPT-Gemini三大模型系列使用指南.md)
 
 ---
@@ -69,7 +66,7 @@ tags: [appendix, training, vendor-official, 📊]
 - **URL**：https://developers.openai.com/api/docs
 - 含 Quickstart、Models、Guides、API Reference
 - 必读：Models、Responses API、Function calling、Structured outputs、Reasoning、Prompt caching
-- 2026-10-16 已复核上述[模型目录](https://platform.openai.com/docs/models)与[缓存指南](https://developers.openai.com/api/docs/guides/prompt-caching)：按 GPT 当前型号区分 effort、缓存写价和长上下文档位；旧课程示例须按当前文档改参数，不沿用旧单价。
+- 2026-12-04 复核[模型目录](https://platform.openai.com/docs/models)、[缓存指南](https://developers.openai.com/api/docs/guides/prompt-caching)与[后台模式](https://developers.openai.com/api/docs/guides/background)：型号、缓存期限、速度档与后台窗口分开查，旧课程的 Flex、写价和保留参数须按当前契约迁移。
 - 对应本书：[深入 12 · Claude / GPT / Gemini 三大模型系列使用指南](../深入/12-Claude-GPT-Gemini三大模型系列使用指南.md)
 
 ### DeepLearning.AI 合作课程
@@ -94,7 +91,8 @@ tags: [appendix, training, vendor-official, 📊]
 - Jupyter notebook 格式的样例集
 
 ### Google AI Studio 教程
-- **URL**：https://ai.google.dev/
+- **URL**：https://aistudio.google.com/docs
+- 2026-12-04 核对：旧 `ai.google.dev/gemini-api/docs` 入口跳转到 AI Studio；先看 [Models](https://aistudio.google.com/docs/models) 与 [Deprecations](https://aistudio.google.com/docs/deprecations)，再按当前型号修改旧教程。本文未重审所有课程。
 - Quickstart + 各任务指南
 - 必读：Models、Text generation、Long context、Thinking、Function calling、Live API
 - 对应本书：[深入 12 · Claude / GPT / Gemini 三大模型系列使用指南](../深入/12-Claude-GPT-Gemini三大模型系列使用指南.md)

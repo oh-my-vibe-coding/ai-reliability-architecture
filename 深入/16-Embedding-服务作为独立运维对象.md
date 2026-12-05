@@ -1,6 +1,6 @@
 ---
 title: 深入 16 · Embedding 服务作为独立运维对象
-updated: 2026-10-17
+updated: 2026-12-04
 tags: [deep-dive, embedding, rag, vector-db, sre]
 ---
 
@@ -68,7 +68,11 @@ Embedding 与向量索引有各自的版本、容量和质量问题，维护量�
 | Voyage voyage-4 / voyage-4-lite / voyage-4-large | 检索系列 | 按模型查规格 | $0.06 / $0.02 / $0.12 | 维度与索引空间按具体型号验收 |
 | Cohere | `embed-v5.0-pro` / `embed-v5.0-fast` | 默认 2048，可配置 | 按服务与部署查官方计价 | 不把 Model Vault 实例价当 token 单价 |
 
-> 2026-10-17 核验：[OpenAI 定价](https://developers.openai.com/api/docs/pricing)与[Voyage 价格](https://docs.voyageai.com/docs/pricing)仍支持上表美元 / MTok 报价；Voyage Batch 是 33% 折扣与 12h 窗口。Cohere [官方模型页](https://docs.cohere.com/docs/cohere-embed)已列 Embed 5 Pro / Fast，默认 2048 维，不能复用旧 v3 的价格与索引配置；[价格页](https://cohere.com/pricing)需区分服务与实例计价。MTEB 本轮仍返回 403，不据此更新 SOTA。
+> 2026-10-17 规格基线：[OpenAI 定价](https://developers.openai.com/api/docs/pricing)与[Voyage 价格](https://docs.voyageai.com/docs/pricing)仍支持上表美元 / MTok 报价；Voyage Batch 是 33% 折扣与 12h 窗口。Cohere [官方模型页](https://docs.cohere.com/docs/cohere-embed)已列 Embed 5 Pro / Fast，默认 2048 维，不能复用旧 v3 的价格与索引配置；[价格页](https://cohere.com/pricing)需区分服务与实例计价。MTEB 在该轮返回 403，不能据此更新 SOTA。
+
+2026-12-04 补核：[Voyage 价目](https://docs.voyageai.com/docs/pricing)保留上表文本模型单价，并列 `voyage-context-4` / `voyage-code-4`。Batch 仍为 33% 折扣、12h 窗口，但**免费 token 额度不适用于 Batch**，成功处理的 token 直接计费；Files 存储为 $0.05 / GB / 月、文件 30 天自动删除。小批任务不能只比较折扣比例，须把实时免费额度与存储费一起算。
+
+Cohere 本轮[模型页](https://docs.cohere.com/docs/cohere-embed)确认 Embed 5 Pro / Fast 默认 2048 维、可选多种维度，且**共享 embedding space**，允许用 Pro 建库、Fast 查询。这个兼容声明只覆盖该配对与相同索引配置，仍需召回回归；不能外推到其它模型代际。价格页未给出本文可核实的统一 token 价。MTEB 多次传输不完整，未取得当前榜单；BAAI / nomic 的官方模型目录扫描只确认候选存在，不据此宣称 SOTA，也不把 Nomic 网站的其它产品套餐当作 embedding 报价。
 
 **何时选**：比较获准的处理范围、任务质量、峰值配额、延迟、总成本和维护能力。不能只用统一文档量门槛决定托管或自管。
 

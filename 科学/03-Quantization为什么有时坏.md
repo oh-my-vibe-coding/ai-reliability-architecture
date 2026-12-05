@@ -1,6 +1,6 @@
 ---
 title: 科学 03 · Quantization 为什么有时坏
-updated: 2026-10-16
+updated: 2026-12-04
 tags: [science, quantization, numerical, silent-degradation]
 ---
 
@@ -222,17 +222,36 @@ PTQ 算法要选 `scale factor`（每个离散级别代表多大的值）。
 
 ### 4.4 FP8 / FP4（硬件原生，2024+）
 
-H100 / H200 / B200 硬件直接支持 fp8 计算：
+H100 / H200 支持原生 FP8；Blackwell 还提供 FP4 计算路径。格式名、权重存储位宽和实际执行的算子精度是三件事：
 
-- fp8 保留浮点特性（指数范围）
-- 比 int8 对 outlier 鲁棒
-- **训练和推理都能用**
+- 浮点格式的指数提供动态范围，但不能据此保证所有 outlier 或任务都比整数格式表现好。
+- NVFP4、MXFP4 等格式的分组缩放与硬件支持不同，不能把任意 int4 checkpoint 直接当原生 FP4 权重。
+- **W4A16** 表示权重 4 bit、激活 16 bit；**W4A4** 两者均为 4 bit。是否命中低精度 kernel，还取决于 GPU、引擎、算子形状与后端；反量化回高精度可能抵消存储收益。
 
 ### 4.5 QLoRA（量化 + LoRA fine-tune）
 
 用 4-bit NF4 格式压基模型，外挂 LoRA adapter 做 fine-tune。
 - 原论文展示了单张 48GB GPU 上微调 65B 基座的配置；并非所有消费级 GPU 都能复现
 - 任务结果取决于数据、适配器和评测，不能保证量化影响都被 fine-tune 补回
+
+### 4.6 QAD：恢复任务分数，还要检查行为
+
+**Quantization-Aware Distillation（QAD，量化感知蒸馏）**让量化学生在量化计算条件下学习高精度教师的输出分布，以恢复部分量化损失。它需要训练数据和计算，也可能改变输出行为；与只训练 LoRA adapter 的 QLoRA 不同，不能把两者当作可互换的修复步骤。
+
+NVIDIA Model Optimizer 的[实验报告](https://nvidia.github.io/Model-Optimizer/announcements/20260916-qwen36-w4a4-qad.html)（2026-09-16，10-21 补充行为结果；本书 12-04 核对）提供了一个有用的反例：对 Qwen3.6-35B-A3B 做 W4A4 NVFP4 PTQ，再用 BF16 教师做 500 次迭代的 QAD，部分基准分数恢复，但输出与不确定性行为仍变化。下表学生均指该训练终点。
+
+| 观察对象 | BF16 教师 | QAD 学生 | 对验收的含义 |
+|---|---|---|---|
+| SciCode 平均输出长度 | 对照基线 | 比基线长 91%，得分未明显改善 | 总费用、完成延迟和停止原因需单独检查 |
+| AA-Omniscience 错答占比 | 32.3% | 48.5% | 正答率接近不代表错误放行代价接近 |
+| 同一评测的弃答占比 | 46.0% | 29.8% | 模型可能更愿意猜，需测应当弃答的样本 |
+
+表中弃答是证据不足时不作答，不等于安全策略拒绝。原评测另有少量部分正确项，各比例不能不加说明地凑成完整分布；也不能把弃答降低直接记成任务完成率提高。
+
+同一报告还发现，Blackwell 上 W4A16 的反量化路径可能比 BF16 慢，而 W4A4 在部分负载命中原生 kernel 后才获益。其服务性能实验使用 GB200，**不能外推到 H20**；其结果来自单厂商、单模型配方，本书未复现。可迁移的是验证问题，不是速度、质量或训练收益的承诺。
+
+> [!WARNING]
+> **何时重审量化方案**：更换教师、蒸馏数据、位宽、校准集、kernel 或推理引擎后，重新检查任务质量、弃答、停止和完整成本。若只恢复了已知测试分数，尚不足以确认业务行为已恢复。
 
 ---
 
@@ -259,6 +278,9 @@ H100 / H200 / B200 硬件直接支持 fp8 计算：
 - [ ] **结构化输出 eval**：JSON / 代码 / 数字，**对量化特别敏感**
 - [ ] **多语言 eval**：如果你做多语言
 - [ ] **红队 eval**：拿**已知疑难** prompt 测
+- [ ] **行为回归**：固定生成预算，比较输出长度分布、达到 token 上限的比例、循环与停止原因；按题目是否可回答分别记录正答、错答、弃答和未完成
+- [ ] **实际计算路径**：记录权重 / 激活 / KV 精度、GPU、引擎和 kernel 后端；在代表性并发下比较完整任务耗时与费用，不能只看 checkpoint 大小
+- [ ] 若做 QAD / QAT 或其它训练修复，保留未参与校准与训练的验证集；额外训练成本和回滚工件纳入模型版本
 
 > [!TIP]
 > **亲手跑一遍量化档位对比**：bf16 → FP8 → int4，记录显存 / TTFT / 结构化输出各自怎么掉——[贯穿部署线 · Stage 5](../练习/贯穿部署-H20推理服务.md) 给了现成脚本，症状对照本节的 §5.1 表。
@@ -266,7 +288,7 @@ H100 / H200 / B200 硬件直接支持 fp8 计算：
 ### 5.3 线上监控（发现"静默降级"）
 
 - **按任务类型分开的质量指标**（不要只看整体）
-- **输出长度分布**：量化后某些 prompt 输出异常截断
+- **输出长度与停止原因**：异常截断、输出变长、循环及达到上限都要分桶
 - **Hallucination rate 按任务类分**：数字类任务 / 事实类任务 / 推理类任务
 - **用户反馈按任务类分**：投诉集中在哪类
 - **重试率**：某类请求被重试率突然涨
@@ -298,7 +320,7 @@ H100 / H200 / B200 硬件直接支持 fp8 计算：
 - ❌ **"量化是免费的加速"** — 永远有代价，只是多数时候小
 - ❌ **"整体 eval 通过就能上"** — 要按任务类型分开看
 - ❌ **"int4 比 int8 差一点点"** — 实际 int4 对 outlier 敏感度高很多
-- ❌ **"量化后该重新 fine-tune"** — 除非你知道怎么做 QLoRA，否则 PTQ 足够
+- ❌ **"量化掉分就继续训练"** — 先定位数值与实现问题，再比较 PTQ、精度调整或 QAD / QAT；训练后仍要重新验收行为与成本
 - ❌ **"每层都量化"** — Embedding / 某些 Layer Norm 保留 bf16 更稳
 - ❌ **"所有模型量化都差不多"** — 同参数量不同结构差很大
 - ❌ **"量化后延迟必然降低"** — 反量化开销可能抵消（尤其是小 batch）
@@ -337,6 +359,7 @@ H100 / H200 / B200 硬件直接支持 fp8 计算：
 - Xiao et al · 《SmoothQuant》(2022) — https://arxiv.org/abs/2211.10438
 - Dettmers et al · 《QLoRA: Efficient Finetuning of Quantized LLMs》(2023) — https://arxiv.org/abs/2305.14314
 - NVIDIA · FP8 formats for deep learning 白皮书 — https://arxiv.org/abs/2209.05433
+- NVIDIA Model Optimizer · [Recovering W4A4 NVFP4 Accuracy with Quantization-Aware Distillation](https://nvidia.github.io/Model-Optimizer/announcements/20260916-qwen36-w4a4-qad.html) · 2026-09-16，10-21 增补输出长度与弃答结果；单模型工程实验，未在本项目复现
 - llama.cpp · GGUF quantization formats — https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md
 - Anthropic · [Postmortem of three recent issues](https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues)（数值级事故典型案例）
 

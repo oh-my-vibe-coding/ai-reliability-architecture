@@ -1,6 +1,6 @@
 ---
 title: 附录 B · 一手材料与参考文献
-updated: 2026-10-17
+updated: 2026-12-04
 tags: [appendix]
 ---
 
@@ -10,10 +10,12 @@ tags: [appendix]
 
 本附录只列**一手材料和公认经典**。列在这里的东西，要么是某个训练 Unit 会读的，要么是值得反复回看的。
 
+2026-12-04 按月检跨主题抽查 10 个外部入口，均最终取得匹配正文；同步 Messages 与事故复盘的官方跳转目标。逐项结果及代理重试边界见[本月维护记录](../维护/2026-12-04-月度维护记录.md)，不代表全附录链接已验证。
+
 ---
 
 ## AI 大模型与 Agent 开发（Unit 0）
-- [Anthropic API 官方文档](https://docs.claude.com/en/api/messages) · messages / tool use / streaming 三章
+- [Anthropic API 官方文档](https://platform.claude.com/docs/en/api/messages) · messages / tool use / streaming 三章
 - Anthropic · [《Building effective agents》](https://www.anthropic.com/research/building-effective-agents)（2024）
 - Simon Willison · [《Embeddings: What they are and why they matter》](https://simonwillison.net/2023/Oct/23/embeddings/)
 
@@ -31,14 +33,14 @@ tags: [appendix]
 - Honeycomb · [LLM observability 相关博客](https://www.honeycomb.io/blog)
 
 ## AI 系统可靠性与事故复盘（Unit 3）
-- Anthropic · [Postmortem of three recent issues](https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues)（**重要，至少读三次**）
+- Anthropic · [Postmortem of three recent issues](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)（**重要，至少读三次**）
 - Anthropic · [Effective Context Engineering for AI Agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)
 - [vLLM 官方文档](https://docs.vllm.ai/)
 - [TGI 架构文档](https://huggingface.co/docs/text-generation-inference/) / [SGLang 架构文档](https://docs.sglang.ai/)（任一）
 
 ## AI SRE 现实图谱与风险治理（深入 11）
 - BAIR · [《The Shift from Models to Compound AI Systems》](https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/)
-- Anthropic · [《A postmortem of three recent issues》](https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues)
+- Anthropic · [《A postmortem of three recent issues》](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues)
 - Anthropic · [《An update on recent Claude Code quality reports》](https://www.anthropic.com/engineering/april-23-postmortem)
 - OWASP · [《Top 10 for LLM Applications 2025》](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
 - NIST · [《AI 600-1: Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile》](https://www.nist.gov/itl/ai-risk-management-framework)
@@ -50,7 +52,7 @@ tags: [appendix]
 - [Google Gemini API Docs](https://ai.google.dev/gemini-api/docs/models) · Models、Text generation、Long context、Thinking、Function calling、Live API
 
 ## LLM API 协议与网关（深入 17）
-- [Anthropic API Docs](https://docs.claude.com/en/api/messages) · Messages API、Tool use（how tool use works）、Streaming、MCP connector
+- [Anthropic API Docs](https://platform.claude.com/docs/en/api/messages) · Messages API、Tool use（how tool use works）、Streaming、MCP connector
 - [OpenAI Platform Docs](https://platform.openai.com/docs/api-reference/responses) · Responses API reference、Migrate to the Responses API、Streaming responses、Function calling、Remote MCP、Chat Completions reference
 - Model Context Protocol（MCP）· [官方规范](https://modelcontextprotocol.io/)
 
@@ -87,6 +89,18 @@ tags: [appendix]
 - METR · [Time-horizon 方法说明](https://metr.org/time-horizons/) · 人类任务难度与 AI 成功概率；该页已注明不再持续更新。
 - METR · [Early-2026 AI usage survey](https://metr.org/blog/2026-05-11-ai-usage-survey/) · 自报告生产率的口径与限制，不能当成控制实验。
 - Lù 等 · [AgentHorizon](https://arxiv.org/abs/2610.11050) · 2026-10-08 预印本，本轮只核对摘要；长轨迹 judge 的成对正反例设计。
+
+---
+
+## 主动运行、结果评估与推理优化
+
+以下材料于 2026-12-04 补核。厂商案例只支持其任务与实验范围；机制、派生建议、反例和未复现部分见[技术补充记录](../维护/2026-12-04-理论与技术补充记录.md)。
+
+- LangChain · [What We’ve Learned Building Proactive Agents](https://www.langchain.com/blog/what-weve-learned-building-proactive-agents) · 2026-11-17；主动触发、记忆、通知与复核的内部工程案例。
+- LangChain · [Toward goal-oriented agent improvement with LangSmith Engine](https://www.langchain.com/blog/goal-oriented-agent-improvement-langsmith-engine) · 2026-12-03；将延迟业务结果关联到轨迹的案例，不等于因果效果研究。
+- LangChain · [The Agent Lake](https://www.langchain.com/blog/the-agent-lake) · 2026-11-24；轨迹、结果与分析计算的产品架构提案，不要求采用同名平台。
+- NVIDIA Model Optimizer · [Recovering W4A4 NVFP4 Accuracy with Quantization-Aware Distillation](https://nvidia.github.io/Model-Optimizer/announcements/20260916-qwen36-w4a4-qad.html) · 2026-09-16 / 10-21；量化、kernel、输出长度与弃答的特定模型实验。
+- Chen、Liang、Liu · [DFlash: Block Diffusion for Flash Speculative Decoding](https://proceedings.mlr.press/v306/chen26bv.html) · ICML 2026 论文入口；本轮读到出版页摘要与[作者机制说明](https://z-lab.ai/projects/dflash/)，未审查论文全文或复现实验。
 
 ---
 

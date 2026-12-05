@@ -1,6 +1,6 @@
 ---
 title: 附录 C · 术语表
-updated: 2026-11-08
+updated: 2026-12-04
 tags: [appendix]
 ---
 
@@ -26,6 +26,8 @@ tags: [appendix]
 | Tool Use / Function Calling | LLM 返回结构化"工具调用"请求，由宿主代码执行并回灌结果 |
 | Streaming | Token 逐个返回的输出模式 |
 | Reasoning / Thinking Budget | 推理时让模型"多想一会"的预算控制，通常会增加延迟和 token 成本 |
+| QAD（Quantization-Aware Distillation）| 在量化条件下用高精度教师训练学生，以恢复部分损失；仍需检查弃答、停止与完整成本，不等于 QLoRA。见[科学 03 §4.6](../科学/03-Quantization为什么有时坏.md#46-qad恢复任务分数还要检查行为) |
+| 块扩散草稿（Block Diffusion Drafting）| 并行提出一块候选 token，再由目标模型验证的投机解码路径。正确实现的精确采样保持目标分布，不保证答案正确；代表机制见[深入 01 §4.6](../深入/01-首包延迟与吞吐的影响因素.md#block-diffusion-drafting) |
 | 精度（精度位数 / Precision） | 每个模型参数占多少字节，直接决定显存占用和带宽需求：**fp32 = 4 / bf16 = 2 / fp16 = 2 / int8 = 1 / int4 = 0.5** 字节。例：70B bf16 ≈ 140GB；70B int4 ≈ 35GB |
 | 开放权重（Open-Weight） | **权重文件可下载、可自托管、可微调，但训练数据与训练代码通常不公开——所以它不等于"开源"**。模型可得性是一条三段光谱：**闭源 API**（只给一个 endpoint）→ **开放权重**（给权重文件，多附厂商自有许可证）→ **完全开源**（权重 + 数据 + 训练代码齐备、OSI 认可的许可证，实际极少）。日常说的"开源模型"绝大多数落在中间这段，本书统一用**开放权重**指它。对 SRE 有两个直接后果：① **许可证是注册表字段，不是法务细节**——同样叫"开源"，能否商用、能否用输出训别的模型、派生模型是否必须改名，差别很大（分级见 [深入 15 · §2.1](../深入/15-模型注册表与上线流程.md)）；② **权重开放 ≠ 可复现可审计**——拿不到训练数据，合规审计只能答到"线上跑的是哪个权重版本"，答不到"这条用户数据训练过吗"（对照 [深入 14 · §3](../深入/14-微调作为运维对象.md) 自训模型的责任边界）|
 
@@ -49,6 +51,7 @@ tags: [appendix]
 | Environment Drift（环境漂移）| 同一套系统换个环境（客户内网 / 区域 / 租户）行为就变、症状同样"全绿却偷偷掉"的故障。它是"行为漂移"的**空间维**，与 Silent Degradation 的**时间维**互为孪生；根因是两个环境的配置从一开始就分叉，靠跨环境黄金脚本回放（parity）而非 canary 抓。详见 [深入 30](../深入/30-环境漂移与配置可移植.md) |
 | Judge Model | 用模型评估另一个模型输出质量的评估方法 |
 | Data Flywheel | 生产 trace → 标注 → eval → 改进 → rollout 的反馈回路 |
+| Outcome（业务结果事件）| 来自业务系统或获准反馈的结果，可延迟出现并关联多个运行；按业务对象去重，保留来源、窗口与修订。模型 judge 标签只是代理信号。见[第 8 章](../知识/07-质量可观测性与DataFlywheel.md#trace-outcome-contract) |
 | Assertion Battery | 任务专属的硬规则校验集（替代"全局幻觉率"这类不可操作指标） |
 
 ## 自治与安全
@@ -57,6 +60,7 @@ tags: [appendix]
 |---|---|
 | Lethal Trifecta | 私有数据访问 + 不受信输入 + 外泄通道三者共存的危险组合（Simon Willison 原版三条腿）。工具访问不是独立的一条腿，而是放大器——同时加宽不受信输入的入口和外泄通道的出口。详见 [第 6 章](../知识/06-AI自治与上下文架构约束.md) |
 | Capability-scoped Credentials | 权限按操作范围细分、最小化的凭证 |
+| Proactive Agent（主动 Agent）| 由事件或获准日程唤醒，并判断是否需要进一步工作的 Agent；唤醒、行动与通知分别受契约约束，正确沉默也需证据。见[第 6 章](../知识/06-AI自治与上下文架构约束.md#proactive-agent-contract) |
 | Blast Radius | 一个操作失败时可能影响的范围 |
 | Reversibility | 操作可回滚的程度，自治分级的核心判据 |
 | Agent | 带工具的模型泡在"提出动作 → 执行 → 回灌结果"的循环里，直到任务完成或触达预算/轮数上限。构成上 **Agent = 模型 + Harness**（见下一条 / [第 6 章](../知识/06-AI自治与上下文架构约束.md)）——能力与边界由 Harness 决定，不由 prompt 决定 |
@@ -91,7 +95,7 @@ tags: [appendix]
 | Claude Opus / Sonnet / Haiku | 复杂工作 / 平衡主力 / 高频轻量的模型线。当前型号、默认 effort 和价格查 [深入 03 §3.1](../深入/03-模型与工具场景化最佳实践.md)，不要将旧型号默认值套给新型号。 |
 | Claude Fable / Mythos | Fable 是高难推理与长程 Agent 模型线；Mythos 的可用性需按官方授权核验。具体代际见 [深入 03](../深入/03-模型与工具场景化最佳实践.md)，不把旧研究分支状态泛化到所有新版本。 |
 | GPT flagship / mini / nano / reasoning | OpenAI 的能力 / 成本分层；当前 Astra / Sol / Luna 与历史 mini / nano 命名并存。型号与支持的 effort 档查 [深入 03 §3.2](../深入/03-模型与工具场景化最佳实践.md)。 |
-| Gemini Pro / Flash / Flash-Lite | Google 的推理 / 主力 / 轻量分层；推理旗舰命名也会变化（当前 Argon）。具体型号、窗口与促销截止日期查 [深入 03 §3.3](../深入/03-模型与工具场景化最佳实践.md)。 |
+| Gemini Carbon / Neon / Hydrogen / Flash-Lite | Google 当前任务档位名称；旧 Pro / Flash 和已弃用 Argon 要分别核验生命周期。名称不保证参数或缓存兼容。具体型号、窗口、弃用路由与价格查 [深入 03 §3.3](../深入/03-模型与工具场景化最佳实践.md)。 |
 | Computer Use Preview | 模型通过工具操作浏览器 / 桌面的能力，具体型号与 Preview 生命周期分别核验。旧 Gemini 2.5 Computer Use Preview 已关停（见深入 03）。必须防御私有数据、不受信输入和外泄通道组成的致命三角。 |
 | `effort` 参数（reasoning effort） | 控制推理投入的参数概念；各厂商字段、可用档位和默认值不同，不能统一硬编码。换型时重新测质量、延迟、token 与缓存；当前契约见 [深入 12](../深入/12-Claude-GPT-Gemini三大模型系列使用指南.md)。 |
 | Messages API / Responses API / Chat Completions | 当前三种主流 LLM 调用协议：Anthropic **Messages API**（block-structured、默认无状态、`tool_use`/`tool_result`、`stop_reason`）；OpenAI **Responses API**（OpenAI 新项目推荐的统一 agentic 面，input/output item、内置工具、remote MCP、可选状态延续）；OpenAI **Chat Completions**（经典兼容层，`messages`/`choices[]`/`finish_reason`/`tool_calls`）。差异不只在字段名，更在状态、工具循环、流式与计费语义，详见 [深入 17](../深入/17-LLM网关的SRE视角.md) |
