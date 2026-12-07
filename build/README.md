@@ -16,7 +16,7 @@ tags: [meta, build, pdf, pandoc, xelatex]
 |---|---|
 | `pdf-metadata.yaml` | Pandoc 元数据（title / author / geometry / ...）|
 | `pdf-style.tex` | XeLaTeX preamble（字体 / 标题样式 / 代码块 / 页眉 / 链接色）|
-| `build-pdf.sh` | PDF 构建脚本（主书版）|
+| `build-pdf.sh` | PDF 构建脚本（主书版、算力基础卷）|
 | `prepare-pdf.py` | 合并章节、隔离章节元数据、渲染 Mermaid、转换在线链接 |
 | `test_prepare_pdf.py` | PDF 预处理回归检查 |
 | `build-site.sh` | MkDocs 站点构建脚本 |
@@ -60,14 +60,21 @@ tags: [meta, build, pdf, pandoc, xelatex]
 
 ```bash
 bash build/build-pdf.sh
-# 输出：output/AI时代的可靠性架构-v1.18.0.pdf
+# 输出：output/AI时代的可靠性架构-v1.19.0.pdf
 ```
 
 默认从根 README 读取版本和日期，并包含第 7 章。章节的 YAML 元数据不会覆盖封面，页眉使用同一版本号；原稿已有章节编号，不再追加自动编号。Mermaid 先渲染为 PNG，临时文件写入 `build/tmp/`；PDF 内的相对 Markdown 链接转到 GitHub Pages。
 
+独立构建 [算力基础卷](../算力基础/总览.md) 时使用下列命令。
+
+```bash
+bash build/build-pdf.sh gpu-foundations
+# 输出：output/大模型计算架构与GPU算力基础-v1.19.0.pdf
+```
+
 **覆盖版本号**：
 ```bash
-VERSION=v1.18.0 bash build/build-pdf.sh
+VERSION=v1.19.0 bash build/build-pdf.sh
 # 日期也可覆盖：RELEASE_DATE=2026-12-06
 ```
 
@@ -194,7 +201,7 @@ pip install mkdocs-with-pdf
 cp build/build-pdf.sh build/build-pdf-deep.sh
 # 编辑，把 FILES 改成 深入/*.md
 # 跑：bash build/build-pdf-deep.sh
-# 输出：output/AI时代的可靠性架构-v1.18.0-深入卷.pdf
+# 输出：output/AI时代的可靠性架构-v1.19.0-深入卷.pdf
 ```
 
 同理做科学卷、共同语言卷、复习卷。每本 50-100 页较舒适。
