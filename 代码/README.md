@@ -1,6 +1,6 @@
 ---
 title: 参考代码 · README
-updated: 2026-10-16
+updated: 2026-12-06
 tags: [code, reference, templates]
 ---
 
@@ -31,6 +31,7 @@ tags: [code, reference, templates]
 | [05-llm-gateway.py](05-llm-gateway.py) | LLM Gateway（计账 + 限流） |
 | [06-dedup-minhash.py](06-dedup-minhash.py) | MinHash 训练数据去重 |
 | [07-canary-check.py](07-canary-check.py) | Canary 污染检测 |
+| [gpu-memory-estimator.py](gpu-memory-estimator.py) | 估算混合权重、GQA/MLA KV 和逐卡显存。[用法](../算力基础/公式索引与工具.md) |
 
 ---
 

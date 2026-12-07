@@ -2,7 +2,7 @@
 # ═══════════════════════════════════════════════════════════════════
 # 构建 PDF · Pandoc + XeLaTeX
 # 从书根目录执行：bash build/build-pdf.sh
-# 输出：output/AI时代的可靠性架构-v${VERSION}.pdf
+# 输出按卷名与版本命名，位于 output/
 # ═══════════════════════════════════════════════════════════════════
 
 set -euo pipefail
@@ -11,7 +11,21 @@ set -euo pipefail
 VERSION="${VERSION:-$(sed -n 's/.*版本.*：.*\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' README.md | head -1)}"
 [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "无法从 README.md 解析版本号" >&2; exit 1; }
 OUTPUT_DIR="output"
-OUTPUT_FILE="${OUTPUT_DIR}/AI时代的可靠性架构-${VERSION}.pdf"
+case "${1:-main}" in
+  main)
+    PDF_TITLE="AI 时代的可靠性架构"
+    PDF_BASENAME="AI时代的可靠性架构-${VERSION}"
+    ;;
+  gpu-foundations)
+    PDF_TITLE="大模型计算架构与 GPU 算力基础"
+    PDF_BASENAME="大模型计算架构与GPU算力基础-${VERSION}"
+    ;;
+  *)
+    printf '用法：%s [main|gpu-foundations]\n' "$0" >&2
+    exit 2
+    ;;
+esac
+OUTPUT_FILE="${OUTPUT_DIR}/${PDF_BASENAME}.pdf"
 BUILD_DIR="build"
 METADATA="${BUILD_DIR}/pdf-metadata.yaml"
 STYLE="${BUILD_DIR}/pdf-style.tex"
@@ -139,6 +153,20 @@ FILES=(
   "附录/E-模板库.md"
 )
 
+if [[ "${1:-main}" == "gpu-foundations" ]]; then
+  FILES=(
+    "算力基础/总览.md"
+    算力基础/[0-9][0-9]-*.md
+    "算力基础/DeepSeek-V3-贯穿案例.md"
+    "算力基础/H200-DeepSeek-V3-部署实验.md"
+    "算力基础/参数快照.md"
+    "算力基础/公式索引与工具.md"
+    "算力基础/术语表与参考文献.md"
+    "算力基础/原书覆盖度审查.md"
+    "算力基础/数学复核.md"
+  )
+fi
+
 # --- 检查所有文件存在 ---
 missing=0
 for f in "${FILES[@]}"; do
@@ -157,9 +185,11 @@ info "输出：${OUTPUT_FILE}"
 
 command -v python3 >/dev/null 2>&1 || die "缺少 python3（PDF 预处理所需）"
 command -v "${MMDC:-mmdc}" >/dev/null 2>&1 || die "缺少 Mermaid 渲染器：npm install -g @mermaid-js/mermaid-cli@12.0.0（或设置 MMDC 路径）"
-mkdir -p build/tmp
-python3 build/prepare-pdf.py --output build/tmp/book.md "${FILES[@]}"
-printf '\\newcommand{\\BookVersion}{%s}\n' "$VERSION" > build/tmp/version.tex
+WORK_DIR="build/tmp/${1:-main}"
+mkdir -p "${WORK_DIR}"
+python3 build/prepare-pdf.py --output "${WORK_DIR}/book.md" "${FILES[@]}"
+printf '\\newcommand{\\BookVersion}{%s}\n\\newcommand{\\BookTitle}{%s}\n' \
+  "$VERSION" "$PDF_TITLE" > "${WORK_DIR}/version.tex"
 
 # --- Pandoc 参数 ---
 # 说明：
@@ -178,10 +208,10 @@ PANDOC_ARGS=(
   --pdf-engine=xelatex
   --pdf-engine-opt=-shell-escape
   --metadata-file="${METADATA}"
-  --metadata="title:AI 时代的可靠性架构"
+  --metadata="title:${PDF_TITLE}"
   --metadata="date:${RELEASE_DATE:-$(sed -n 's/^updated: //p' README.md | head -1)}"
   --metadata="version:${VERSION}"
-  --include-in-header=build/tmp/version.tex
+  --include-in-header="${WORK_DIR}/version.tex"
   --include-in-header="${STYLE}"
   --toc
   --toc-depth=3
@@ -195,7 +225,7 @@ info "开始构建 PDF ..."
 echo "----------------------------------------"
 
 # 跑！
-if pandoc "${PANDOC_ARGS[@]}" build/tmp/book.md; then
+if pandoc "${PANDOC_ARGS[@]}" "${WORK_DIR}/book.md"; then
   echo "----------------------------------------"
   if [[ -f "${OUTPUT_FILE}" ]]; then
     SIZE=$(du -h "${OUTPUT_FILE}" | cut -f1)
